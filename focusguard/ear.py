@@ -77,6 +77,23 @@ def head_turn_ratio(
     return (nose_tip[0] - midpoint_x) / inter_eye
 
 
+def calibrate_ear_threshold(
+    open_eye_samples: list[float], ratio: float = 0.75
+) -> float:
+    """Personal EAR threshold from a few seconds of open-eye samples.
+
+    EAR baselines vary with eye shape and glasses, so a fixed 0.21
+    misfires for some people. Calibration takes the median open-eye
+    EAR and sets the closure threshold at `ratio` of it, clamped to a
+    sane range so bad samples cannot produce an absurd threshold.
+    """
+    if not open_eye_samples:
+        raise ValueError("calibration needs at least one sample")
+    ordered = sorted(open_eye_samples)
+    median = ordered[len(ordered) // 2]
+    return min(0.28, max(0.15, median * ratio))
+
+
 @dataclass
 class AttentionMonitor:
     """Frame-by-frame state machine with blink rejection.
