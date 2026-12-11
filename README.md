@@ -37,34 +37,51 @@ evidence counted in frames, so single-frame noise and normal blinks
 Drowsiness takes priority over distraction. Short eye closures are
 counted as blinks and shown in the overlay.
 
+**Personal calibration**: EAR baselines vary with eye shape and glasses,
+so `--calibrate 3` measures your open-eye EAR for 3 seconds at startup
+and sets the closure threshold at 75% of your median (clamped to a sane
+range), instead of forcing one fixed value on everyone.
+
+**Session analytics** (`focusguard/session.py`): every frame's state is
+timed, and on quit the app prints and saves a JSON report — session
+duration, **focus score** (% of time attentive), time in each state,
+distracted/drowsy episode counts, and blinks per minute. The live
+overlay shows the running focus score as you work.
+
 ## Design choice: testable core, thin camera layer
 
-All decision logic lives in `focusguard/ear.py` as pure geometry with
-**zero camera/OpenCV/MediaPipe imports**, so it is unit-tested with
-synthetic landmarks. `focusguard/monitor.py` is only the webcam +
-MediaPipe + overlay shell around it.
+All decision logic lives in `focusguard/ear.py` and
+`focusguard/session.py` as pure geometry and timing with **zero
+camera/OpenCV/MediaPipe imports**, so it is unit-tested with synthetic
+landmarks and an injected clock. `focusguard/monitor.py` is only the
+webcam + MediaPipe + overlay shell around it.
 
 ## Run it
 
 ```bash
 pip install -r requirements.txt
-python -m focusguard.monitor   # press Q to quit
+python -m focusguard.monitor                 # defaults
+python -m focusguard.monitor --calibrate 3   # personal EAR baseline
+python -m focusguard.monitor --camera 1 --report my-session.json
+# press Q to quit; a JSON session report is saved
 ```
 
 ## Tests
 
 ```bash
-python -m unittest discover -s tests -v   # 14 tests, no camera needed
+python -m unittest discover -s tests -v   # 23 tests, no camera needed
 ```
 
 Covered: open/closed eye EAR values, EAR scale invariance, head-turn
 geometry, blink rejection, sustained-closure drowsiness, brief-glance
-tolerance, drowsy-over-distracted priority, and recovery.
+tolerance, drowsy-over-distracted priority, recovery, calibration
+median/clamping, focus-score arithmetic, episode counting, blink rate,
+and JSON report output.
 
 ## Limitations (honest)
 
-- Thresholds are sensible defaults, not calibrated per person; EAR
-  baselines vary with eye shape and glasses.
+- Thresholds are defaults, not medical-grade; use `--calibrate` for a
+  personal baseline, and expect some error with glasses.
 - The head-turn measure is a 2D proxy, not a true 3D head pose; it
   detects sideways turns, not looking down at a phone.
 - One face at a time; poor lighting degrades landmark quality.
